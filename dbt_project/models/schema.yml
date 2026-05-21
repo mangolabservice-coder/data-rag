@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_chunks
+    description: >
+      Cleaned and typed chunk records from raw.chunks. One row per chunk.
+      Adds size_bucket classification and normalises source filenames.
+    columns:
+      - name: chunk_id
+        description: Unique chunk identifier (UUID)
+        tests: [unique, not_null]
+      - name: source_file
+        description: Document filename (stripped of path)
+        tests: [not_null]
+      - name: char_count
+        description: Length of the chunk in characters
+        tests: [not_null]
+
+  - name: stg_queries
+    description: >
+      Cleaned query log records. One row per user question. Adds derived
+      fields for question complexity and retrieval success classification.
+    columns:
+      - name: query_id
+        description: Unique query identifier (UUID)
+        tests: [unique, not_null]
+      - name: route
+        description: '"docs" if retrieval found relevant chunks, "direct" otherwise'
+        tests:
+          - accepted_values:
+              values: [docs, direct]
+
+  - name: chunk_stats
+    description: >
+      Aggregated chunk statistics per source file. Shows index coverage,
+      size distribution, and chunking strategy used. Refreshed on each dbt run.
+    columns:
+      - name: source_file
+        tests: [unique, not_null]
+
+  - name: source_distribution
+    description: >
+      Document-level share of the knowledge base by chunk count and character
+      count. Flags dominant sources that could bias retrieval.
+    columns:
+      - name: source_file
+        tests: [unique, not_null]
+
+  - name: query_analytics
+    description: >
+      Daily aggregated query metrics. Tracks retrieval success rate, average
+      RRF scores, and answer length distribution. Used as system health signal.
+    columns:
+      - name: query_date
+        tests: [unique, not_null]

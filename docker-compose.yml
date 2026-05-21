@@ -1,0 +1,65 @@
+services:
+
+  # ── Qdrant — production-grade vector database ─────────────────────────────
+  # Exposes REST API on :6333 and gRPC on :6334.
+  # Stores collections persistently in the named volume.
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: data-rag-qdrant
+    ports:
+      - "6333:6333"    # REST API (used by Python client)
+      - "6334:6334"    # gRPC (optional — for high-throughput production use)
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:6333/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Ollama — local LLM serving ────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: data-rag-ollama
+    ports:
+      - "11437:11434"   # 11437 to avoid conflicts with other projects
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  # ── data-rag app ──────────────────────────────────────────────────────────
+  data-rag:
+    build: .
+    container_name: data-rag-app
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    environment:
+      LLM_PROVIDER:          ollama
+      OLLAMA_HOST:           http://ollama:11434
+      LLM_MODEL:             llama3.2:3b
+      EMBED_MODEL:           nomic-embed-text
+      QDRANT_HOST:           http://qdrant:6333
+      QDRANT_COLLECTION:     docs
+      CHUNK_STRATEGY:        recursive
+      CHUNK_SIZE:            "512"
+      CHUNK_OVERLAP:         "64"
+      RELEVANCE_THRESHOLD:   "0.20"
+      DUCKDB_PATH:           data/analytics.db
+    volumes:
+      - ./docs:/app/docs                   # mount local docs for easy updates
+      - ./data:/app/data                   # DuckDB + Parquet files visible locally
+      - ./dbt_project:/app/dbt_project     # dbt models visible locally
+    stdin_open: true
+    tty: true
+
+
+volumes:
+  qdrant_storage:
+  ollama_models:

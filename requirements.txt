@@ -1,0 +1,28 @@
+# ── Vector database ──────────────────────────────────────────────────────────
+qdrant-client>=1.9.0          # Qdrant Python client (hybrid search, RRF fusion)
+fastembed>=0.3.6              # BM25 sparse embeddings for hybrid search
+
+# ── LLM & orchestration ──────────────────────────────────────────────────────
+langchain-core>=0.2.0
+langchain-ollama>=0.1.0
+langchain-openai>=0.1.0
+langgraph>=0.2.0
+ollama>=0.2.0                 # direct Ollama client for dense embeddings
+
+# ── Chunking ─────────────────────────────────────────────────────────────────
+langchain-text-splitters>=0.2.0   # RecursiveCharacterTextSplitter
+
+# ── Analytics: DuckDB + dbt ──────────────────────────────────────────────────
+duckdb>=0.10.0                # embedded analytical database
+dbt-duckdb>=1.8.0             # dbt adapter for DuckDB
+
+# ── Document loading ─────────────────────────────────────────────────────────
+pypdf>=4.0.0                  # PDF parsing (pure Python, no binary deps)
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+rich>=13.0.0
+
+# ── Pipeline orchestration (optional — see dags/) ────────────────────────────
+# apache-airflow>=2.9.0       # heavy; install separately: pip install apache-airflow
+# Install with: pip install apache-airflow --constraint constraints.txt
